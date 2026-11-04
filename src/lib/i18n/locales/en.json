@@ -262,7 +262,11 @@
     "sell": "Sell",
     "export-data": "Export",
     "deposit-money": "Deposit Money",
-    "trans-money": "Transfer Money"
+    "trans-money": "Transfer Money",
+    "confirm": "Confirm",
+    "cancel-order": "Cancel Order",
+    "order-buy": "Place Buy Order",
+    "order-sell": "Place Sell Order"
   },
 
   "toast": {
@@ -284,7 +288,18 @@
     "bid": "Bid",
     "ask": "Ask",
     "bid-d": "Bid",
-    "ask-d": "Ask"
+    "ask-d": "Ask",
+    "cancel-order": "Cancel this order?",
+    "buy": "Buy",
+    "sell": "Sell",
+    "order": "Order",
+    "volume": "Volume",
+    "price": "At price",
+    "cancle-will": "will be canceled.",
+    "confirm-order": "Confirm Order",
+    "type": "Order Type",
+    "price-order": "Order Price",
+    "value-order": "Order Value"
   },
 
   "asset": {

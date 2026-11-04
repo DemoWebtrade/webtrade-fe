@@ -86,7 +86,7 @@ export default function ConfirmOrderModal({
               {/* Tiêu đề */}
               <div className="flex items-center justify-between gap-3">
                 <h2 id="confirm-order-title" className="text-xl font-medium">
-                  Xác nhận đặt lệnh
+                  {t("order.confirm-order")}
                 </h2>
                 <span
                   className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -95,7 +95,7 @@ export default function ConfirmOrderModal({
                       : "bg-bg-red text-red-base"
                   }`}
                 >
-                  {isBuy ? "Mua" : "Bán"}
+                  {isBuy ? t("select.buy") : t("select.sell")}
                 </span>
               </div>
 
@@ -118,10 +118,12 @@ export default function ConfirmOrderModal({
 
               {/* Chi tiết lệnh */}
               <div className="flex flex-col divide-y divide-border">
-                <Row label="Tài khoản">{order.account}</Row>
-                <Row label="Loại lệnh">{ORDER_TYPE_LABEL[order.orderType]}</Row>
-                <Row label="Khối lượng">{formatVolPrice(+order.quantity)}</Row>
-                <Row label="Giá đặt">
+                <Row label={t("username")}>{order.account}</Row>
+                <Row label={t("order.type")}>
+                  {ORDER_TYPE_LABEL[order.orderType]}
+                </Row>
+                <Row label={t("volume")}>{formatVolPrice(+order.quantity)}</Row>
+                <Row label={t("order.price-order")}>
                   {hasPrice ? order.price : order.orderType}
                 </Row>
               </div>
@@ -130,7 +132,7 @@ export default function ConfirmOrderModal({
               {hasPrice && (
                 <div className="flex items-center justify-between gap-4 rounded-md bg-bg-secondary px-4 py-3">
                   <span className="text-sm text-content-tertiary">
-                    Giá trị lệnh
+                    {t("order.value-order")}
                   </span>
                   <span className="text-lg font-semibold text-content-primary">
                     {numberFormat(orderValue, 0, "")} {t("vnd")}
@@ -156,7 +158,7 @@ export default function ConfirmOrderModal({
                   disabled={loading}
                   onClick={onConfirm}
                 >
-                  {isBuy ? "Đặt lệnh mua" : "Đặt lệnh bán"}
+                  {isBuy ? t("button.order-buy") : t("button.order-sell")}
                 </Button>
               </div>
             </motion.div>

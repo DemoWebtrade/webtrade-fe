@@ -67,14 +67,16 @@ function ConfirmCancelOrderModalContent({
                 aria-hidden="true"
               />
             </div>
-            <h2 className="text-xl font-medium">Hủy lệnh này?</h2>
+            <h2 className="text-xl font-medium">{t("order.cancel-order")}</h2>
             <p className="text-content-tertiary text-sm leading-relaxed">
-              Lệnh {order?.side === "buy" ? "mua" : "bán"}{" "}
+              {t("order.order")}{" "}
+              {order?.side === "buy" ? t("order.buy") : t("order.sell")}{" "}
               <span className="text-content-primary font-medium">
                 {order?.symbol}
               </span>{" "}
-              khối lượng {formatVolPrice(order ? +order?.quantity : 0)} tại giá{" "}
-              {formatPrice(order ? +order?.price : 0)} sẽ bị hủy.
+              {t("order.volume")} {formatVolPrice(order ? +order?.quantity : 0)}{" "}
+              {t("order.price")} {formatPrice(order ? +order?.price : 0)}{" "}
+              {t("order.cancle-will")}
             </p>
           </div>
           <div className="w-full h-px bg-border"></div>
@@ -95,7 +97,7 @@ function ConfirmCancelOrderModalContent({
               disabled={loading}
               onClick={() => setOpenOTP(true)}
             >
-              {loading ? "Đang xử lý..." : "Hủy lệnh"}
+              {loading ? t("loading") : t("button.cancel-order")}
             </Button>
           </div>
         </motion.div>

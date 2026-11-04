@@ -191,7 +191,9 @@ function EditOrderContent({
           className="flex flex-col gap-6 py-6 max-w-[90%] w-full md:w-120 rounded-lg shadow-2xl overflow-hidden border border-border bg-bg-primary"
         >
           <div className="sticky top-0 flex items-baseline justify-between px-6">
-            <h2 className="text-xl font-medium">Sửa lệnh {order?.symbol}</h2>
+            <h2 className="text-xl font-medium">
+              {t("order.edit-order")} {order?.symbol}
+            </h2>
             <button
               type="button"
               aria-label="Đóng"

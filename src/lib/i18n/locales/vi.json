@@ -264,7 +264,10 @@
     "export-data": "Xuất dữ liệu",
     "deposit-money": "Nộp tiền",
     "trans-money": "Chuyển tiền",
-    "confirm": "Xác nhận"
+    "confirm": "Xác nhận",
+    "cancel-order": "Hủy lệnh",
+    "order-buy": "Đặt lệnh mua",
+    "order-sell": "Đặt lệnh bán"
   },
 
   "toast": {
@@ -285,7 +288,19 @@
     "bid": "Giá mua",
     "ask": "Giá bán",
     "bid-d": "Dư mua",
-    "ask-d": "Dư bán"
+    "ask-d": "Dư bán",
+    "cancel-order": "Hủy lệnh này?",
+    "buy": "mua",
+    "sell": "bán",
+    "order": "Lệnh",
+    "volume": "khối lượng",
+    "price": "tại giá",
+    "cancle-will": "sẽ bị hủy.",
+    "confirm-order": "Xác nhận đặt lệnh",
+    "type": "Loại lệnh",
+    "price-order": "Giá đặt",
+    "value-order": "Giá trị lệnh",
+    "edit-order": "Sửa lệnh"
   },
 
   "asset": {
