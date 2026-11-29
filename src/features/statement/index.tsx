@@ -11,7 +11,9 @@ import StockStatement from "./StockStatement";
 export default function Statement() {
   const { t } = useTranslation();
 
-  const [tabHisTabActive, setHisTabActive] = useState<string>("MONEY");
+  const [tabHisTabActive, setHisTabActive] = useState<string>(
+    MENU_STATEMENT?.[0]?.key,
+  );
 
   return (
     <div className="w-full h-full flex flex-col md:gap-2 gap-1 p-1 md:p-2">

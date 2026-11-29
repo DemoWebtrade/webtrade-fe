@@ -29,6 +29,8 @@ export type PortfolioItem = {
   marketValue: number; // quantity * marketPrice — giá trị theo giá thị trường hiện tại
   unrealizedPnL: number; // marketValue - costValue — lãi/lỗ chưa thực hiện
   unrealizedPnLPercent: number;
+  sellableQuantity: number;
+  unsettledQuantity: number;
 };
 
 export type PortfolioSummary = {

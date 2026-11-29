@@ -1,24 +1,35 @@
 import TwoLineHeader from "@/components/features/table/TwoLineHeader";
+import { useOrderStatement } from "@/hooks/useOrderStatement";
 import {
   CellStyleModule,
   ClientSideRowModelModule,
+  InfiniteRowModelModule,
   ModuleRegistry,
   ValidationModule,
   type ColDef,
   type ColGroupDef,
+  type GridApi,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 ModuleRegistry.registerModules([
   CellStyleModule,
   ClientSideRowModelModule,
+  InfiniteRowModelModule,
   ...(import.meta.env.MODE !== "production" ? [ValidationModule] : []),
 ]);
 
 export default function OrderStatement() {
   const { t } = useTranslation();
+
+  const { datasource, isLoading } = useOrderStatement({
+    fromDate: "01/09/2026",
+    toDate: "30/09/2026",
+  });
+
+  const gridApiRef = useRef<GridApi | null>(null);
 
   const columnDefs = useMemo<(ColDef | ColGroupDef)[]>(
     () => [
@@ -123,21 +134,25 @@ export default function OrderStatement() {
   return (
     <div className="ag-theme-custom table-history h-full w-full">
       <AgGridReact
-        rowData={[]}
+        key={`order-statement`}
+        rowModelType="infinite"
+        datasource={datasource}
+        getRowId={(params) => params.data._id}
+        onGridReady={(e) => {
+          gridApiRef.current = e.api;
+        }}
         columnDefs={columnDefs}
         defaultColDef={{
           sortable: false,
           resizable: false,
-          cellClass: "text-xs! ",
+          cellClass: "text-xs!",
         }}
-        overlayNoRowsTemplate={`
-          <div class="md:text-sm text-xs py-4">
-            ${t("no-data")}
-          </div>`}
+        overlayNoRowsTemplate={`<div class="md:text-sm text-xs py-4">${t("no-data")}</div>`}
         suppressMovableColumns={true}
         suppressCellFocus={true}
         rowHeight={28}
         headerHeight={28}
+        loading={isLoading}
       />
     </div>
   );
