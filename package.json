@@ -79,6 +79,7 @@
   },
   "overrides": {
     "minimatch": "^10.2.1",
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.1",
+    "@grpc/grpc-js": "1.14.5"
   }
 }

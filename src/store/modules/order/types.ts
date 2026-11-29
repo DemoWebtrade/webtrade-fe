@@ -4,16 +4,20 @@ export interface OrderState {
 
   refreshOrders: number;
 
+  buyingPower: BuyingPowerResponse | null;
+
   loading: {
     placeOrder: boolean;
     updateOrder: boolean;
     cancelOrder: boolean;
+    buyingPower: boolean;
   };
 
   error: {
     placeOrder: string | null;
     updateOrder: string | null;
     cancelOrder: string | null;
+    buyingPower: string | null;
   };
 }
 
@@ -77,4 +81,27 @@ export interface UpdateOrderPayload {
 export interface CancleOrderPayload {
   orderId: string;
   otp: string;
+}
+
+export interface BuyingPowerPayload {
+  accountNumber: string;
+  symbol: string;
+  price?: number;
+}
+
+export interface BuyingPowerResponse {
+  accountNumber: string;
+  balance: number;
+  reservedBalance: number;
+  buyingPower: number;
+  price: number;
+  maxBuyQuantity: number;
+  symbol: string;
+  holding: {
+    quantity: number;
+    reservedQuantity: number;
+    unsettledQuantity: number;
+    sellableQuantity: number;
+  };
+  maxSellQuantity: number;
 }

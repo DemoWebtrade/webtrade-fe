@@ -150,6 +150,8 @@
     "volume-required": "Vui lòng nhập khối lượng",
     "volume-incorrect": "Khối lượng không hợp lệ",
     "volume-incorrect-pl": "Khối lượng lệnh không hợp lệ. Vui lòng đặt đúng lô giao dịch",
+    "volume-incorrect-buy": "KL phải nhỏ hơn hoặc bằng KL mua tối đa",
+    "volume-incorrect-sell": "KL phải nhỏ hơn hoặc bằng KL bán tối đa",
 
     "price-required": "Vui lòng nhập giá",
     "price-incorrect": "Giá không hợp lệ",
@@ -277,6 +279,7 @@
   },
 
   "order": {
+    "title": "Đặt lệnh",
     "normal": "Giao dịch cơ sở",
     "conditional": "Đặt lệnh điều kiện",
     "buy-power": "Sức mua",

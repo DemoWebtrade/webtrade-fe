@@ -3,6 +3,8 @@ import { usePlaceOrder } from "@/hooks/usePlaceOrder";
 import { MarketSocket } from "@/services/socket/market";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectListAccount } from "@/store/modules/client/selector";
+import { buyingPowerThunk } from "@/store/modules/order/api";
+import { selectBuyingPower } from "@/store/modules/order/selector";
 import type { OrderSide, OrderType } from "@/store/modules/order/types";
 import {
   selectStockDetail,
@@ -14,7 +16,7 @@ import type { StockListItem } from "@/types";
 import { formatPrice, numberFormat, StringToInt } from "@/utils";
 import { getColorClass } from "@/utils/stock";
 import { Info } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Controller,
   useForm,
@@ -22,6 +24,7 @@ import {
   type FieldError,
 } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import OTP from "../../features/otp";
 import { Button } from "../../ui/Button";
 import InputPrice from "../../ui/inputs/InputPrice";
@@ -46,6 +49,7 @@ export default function OrderNormal() {
   const stockDetail = useAppSelector(selectStockDetail);
   const symbols = useAppSelector(selectSymbols);
   const marketStatus = useAppSelector(selectMarketStatus);
+  const buyingPower = useAppSelector(selectBuyingPower);
 
   const {
     control,
@@ -101,6 +105,23 @@ export default function OrderNormal() {
     };
   }, [reset]);
 
+  const handleGetBuyingPower = useCallback(
+    async (symbol: string, price?: number) => {
+      try {
+        const payload = {
+          accountNumber: accountCode,
+          symbol: symbol,
+          price: price ?? undefined,
+        };
+
+        await dispatch(buyingPowerThunk(payload)).unwrap();
+      } catch (error) {
+        toast.error(error as string);
+      }
+    },
+    [accountCode, dispatch],
+  );
+
   useEffect(() => {
     if (listAccount && listAccount.length > 0) {
       setValue("accountCode", listAccount[0]?.accountNumber + "");
@@ -121,6 +142,12 @@ export default function OrderNormal() {
         MarketSocket.unsubscribeSymbols([stockCode]);
     };
   }, [stockCode, symbols, marketStatus, dispatch]);
+
+  useEffect(() => {
+    if (stockDetail && stockDetail.symbol) {
+      handleGetBuyingPower(stockDetail?.symbol, stockDetail?.ceil);
+    }
+  }, [handleGetBuyingPower, stockDetail]);
 
   const handleValidateVolume = (volume: string | number | null) => {
     if (!volume) {
@@ -226,11 +253,25 @@ export default function OrderNormal() {
   };
 
   const onBuy = handleSubmit(() => {
+    const numericVolume = StringToInt(orderVolume || 0);
+
+    if (buyingPower && numericVolume > buyingPower?.maxBuyQuantity) {
+      toast.error(t("validate.volume-incorrect-buy"));
+      return;
+    }
+
     setStep(1);
     setValue("side", "buy");
   });
 
   const onSell = handleSubmit(() => {
+    const numericVolume = StringToInt(orderVolume || 0);
+
+    if (buyingPower && numericVolume > buyingPower?.maxSellQuantity) {
+      toast.error(t("validate.volume-incorrect-sell"));
+      return;
+    }
+
     setStep(1);
     setValue("side", "sell");
   });
@@ -357,9 +398,18 @@ export default function OrderNormal() {
             </div>
           </div>
           <div className="flex-1 flex flex-row">
-            <p className="pr-1">0 {t("vnd")}</p> (
-            <p className="text-green-base">0</p>/
-            <p className="text-red-base">0</p>)
+            <p className="pr-1">
+              {numberFormat(buyingPower?.buyingPower, 0, "0")} {t("vnd")}
+            </p>{" "}
+            (
+            <p className="text-green-base">
+              {numberFormat(buyingPower?.maxBuyQuantity, 0, "0")}
+            </p>
+            /
+            <p className="text-red-base">
+              {numberFormat(buyingPower?.maxSellQuantity, 0, "0")}
+            </p>
+            )
           </div>
         </div>
         {/* Khối lượng */}

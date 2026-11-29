@@ -4,6 +4,8 @@ import apiClient from "@/services/api/apiClient";
 import { getMessageFromError } from "@/utils";
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import type {
+  BuyingPowerPayload,
+  BuyingPowerResponse,
   PlaceOrderInput,
   PlaceOrderResponse,
   UpdateOrderPayload,
@@ -72,6 +74,23 @@ export const orderUpdateThunk = createAsyncThunk(
         return rejectWithValue(res?.data?.message || i18n.t("api.error"));
       }
       return res.data.data as OrderRow;
+    } catch (error: unknown) {
+      return rejectWithValue(getMessageFromError(error));
+    }
+  },
+);
+
+export const buyingPowerThunk = createAsyncThunk(
+  "orders/buying-power",
+  async (payload: BuyingPowerPayload, { rejectWithValue }) => {
+    try {
+      const res = await apiClient.get(`/orders/buying-power`, {
+        params: payload,
+      });
+      if (res?.data?.code !== 1) {
+        return rejectWithValue(res?.data?.message || i18n.t("api.error"));
+      }
+      return res.data.data as BuyingPowerResponse;
     } catch (error: unknown) {
       return rejectWithValue(getMessageFromError(error));
     }

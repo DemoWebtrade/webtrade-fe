@@ -1,5 +1,10 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { orderCancelThunk, orderPlaceThunk, orderUpdateThunk } from "./api";
+import {
+  buyingPowerThunk,
+  orderCancelThunk,
+  orderPlaceThunk,
+  orderUpdateThunk,
+} from "./api";
 import type { OrderState } from "./types";
 
 const initialState: OrderState = {
@@ -8,16 +13,20 @@ const initialState: OrderState = {
 
   refreshOrders: 0,
 
+  buyingPower: null,
+
   loading: {
     placeOrder: false,
     updateOrder: false,
     cancelOrder: false,
+    buyingPower: false,
   },
 
   error: {
     placeOrder: null,
     updateOrder: null,
     cancelOrder: null,
+    buyingPower: null,
   },
 };
 
@@ -77,6 +86,20 @@ const orderSlice = createSlice({
       .addCase(orderUpdateThunk.rejected, (state, action) => {
         state.loading.updateOrder = false;
         state.error.updateOrder = action.payload as string;
+      });
+
+    builder
+      .addCase(buyingPowerThunk.pending, (state) => {
+        state.loading.buyingPower = true;
+        state.error.buyingPower = null;
+      })
+      .addCase(buyingPowerThunk.fulfilled, (state, action) => {
+        state.loading.buyingPower = false;
+        state.buyingPower = action.payload;
+      })
+      .addCase(buyingPowerThunk.rejected, (state, action) => {
+        state.loading.buyingPower = false;
+        state.error.buyingPower = action.payload as string;
       });
   },
 });

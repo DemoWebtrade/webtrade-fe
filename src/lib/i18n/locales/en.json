@@ -151,6 +151,8 @@
     "volume-required": "Please enter the volume",
     "volume-incorrect": "Invalid volume",
     "volume-incorrect-pl": "Invalid order volume. Please enter a valid trading lot",
+    "volume-incorrect-buy": "Quantity must be less than or equal to max buy quantity",
+    "volume-incorrect-sell": "Quantity must be less than or equal to max sell quantity",
 
     "price-required": "Please enter the price",
     "price-incorrect": "Invalid price",

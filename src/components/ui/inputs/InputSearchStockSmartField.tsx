@@ -297,7 +297,7 @@ export const InputSearchStockSmartField = <
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
                 transition={{ duration: 0.2 }}
-                className={`${filteredStocks.length !== 0 ? "border border-outline-base" : ""} absolute top-[calc(100%+6px)] -left-7.25 bg-bg-tertiary rounded-md shadow-xl z-50 overflow-hidden md:w-110 w-80`}
+                className={`${filteredStocks.length !== 0 ? "border border-outline-base" : ""} absolute top-[calc(100%+6px)] -left-7.25 bg-bg-tertiary rounded-md shadow-xl z-50 overflow-hidden 2xl:w-100 xl:w-80 w-60`}
               >
                 {filteredStocks.length !== 0 && (
                   <List
