@@ -3,7 +3,7 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 import type { LanguageKey, StockListItem } from "@/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   FieldError,
   FieldValues,
@@ -107,6 +107,23 @@ export const InputSearchStockSmartField = <
     );
   });
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  useEffect(() => {
+    if (value === undefined || value === null) return;
+
+    if (value === selectedStock) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearchValue(value);
+    setSelectedStock(value);
+
+    setFilteredStocks(
+      sortedStocks.filter((stock) =>
+        stock.code.toLowerCase().includes(value.toLowerCase()),
+      ),
+    );
+
+    setHighlightedIndex(-1);
+  }, [value, sortedStocks]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<ListImperativeAPI>(null);

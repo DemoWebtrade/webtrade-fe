@@ -15,6 +15,8 @@ const initialState: OrderState = {
 
   buyingPower: null,
 
+  sellStock: null,
+
   loading: {
     placeOrder: false,
     updateOrder: false,
@@ -44,6 +46,10 @@ const orderSlice = createSlice({
 
     consumeRefreshOrders: (state) => {
       state.refreshOrders = 0;
+    },
+
+    setSellStock: (state, action: PayloadAction<string>) => {
+      state.sellStock = action.payload;
     },
   },
 
@@ -104,7 +110,11 @@ const orderSlice = createSlice({
   },
 });
 
-export const { setOpenOrder, setOpenFilter, consumeRefreshOrders } =
-  orderSlice.actions;
+export const {
+  setOpenOrder,
+  setOpenFilter,
+  consumeRefreshOrders,
+  setSellStock,
+} = orderSlice.actions;
 
 export default orderSlice.reducer;

@@ -1,5 +1,9 @@
 import i18n from "@/lib/i18n";
 import apiClient from "@/services/api/apiClient";
+import {
+  mapOrderStatementItem,
+  type OrderStatementItem,
+} from "@/utils/orderStatement";
 import type { IDatasource, IGetRowsParams } from "ag-grid-community";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -10,8 +14,6 @@ export function useOrderStatement(filters: {
   side?: string;
   fromDate?: string;
   toDate?: string;
-  page?: number;
-  limit?: number;
 }) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -27,15 +29,7 @@ export function useOrderStatement(filters: {
 
         try {
           const res = await apiClient.get("/orders/statement", {
-            params: {
-              symbol: filters.symbol,
-              type: filters.type,
-              side: filters.side,
-              fromDate: filters.fromDate,
-              toDate: filters.toDate,
-              page,
-              limit,
-            },
+            params: { ...filters, page, limit },
           });
 
           if (res?.data?.code !== 1) {
@@ -44,10 +38,14 @@ export function useOrderStatement(filters: {
             return;
           }
 
-          const { items, total } = res.data.data;
-          const lastRow = items.length < limit ? startRow + items.length : -1;
+          const { items, total } = res.data.data as {
+            items: OrderStatementItem[];
+            total: number;
+          };
 
-          params.successCallback(items, lastRow === -1 ? total : lastRow);
+          const rows = (items ?? []).map(mapOrderStatementItem);
+
+          params.successCallback(rows, total);
         } catch {
           toast.error(i18n.t("api.error"));
           params.failCallback();
@@ -56,6 +54,7 @@ export function useOrderStatement(filters: {
         }
       },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       filters.symbol,
       filters.type,

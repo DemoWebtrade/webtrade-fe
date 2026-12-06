@@ -1,5 +1,6 @@
 import i18n from "@/lib/i18n";
 import apiClient from "@/services/api/apiClient";
+import { hasPositiveQuantity } from "@/utils/orderStatement";
 import type { IDatasource, IGetRowsParams } from "ag-grid-community";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -37,9 +38,11 @@ export function usePortfolio(filters: {
           }
 
           const { items, total } = res.data.data;
-          const lastRow = items.length < limit ? startRow + items.length : -1;
+          const rows = items.filter(hasPositiveQuantity);
 
-          params.successCallback(items, lastRow === -1 ? total : lastRow);
+          const lastRow = rows.length < limit ? startRow + rows.length : -1;
+
+          params.successCallback(rows, lastRow === -1 ? total : lastRow);
         } catch {
           toast.error(i18n.t("api.error"));
           params.failCallback();

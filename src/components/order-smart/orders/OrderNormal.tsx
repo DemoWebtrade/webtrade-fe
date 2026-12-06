@@ -1,10 +1,15 @@
 import { LIST_STOCKS, MARKET_TYPE, PRICE_TYPE } from "@/configs";
 import { usePlaceOrder } from "@/hooks/usePlaceOrder";
+import { usePrevious } from "@/hooks/usePrevious";
 import { MarketSocket } from "@/services/socket/market";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectListAccount } from "@/store/modules/client/selector";
 import { buyingPowerThunk } from "@/store/modules/order/api";
-import { selectBuyingPower } from "@/store/modules/order/selector";
+import {
+  selectBuyingPower,
+  selectSellStock,
+} from "@/store/modules/order/selector";
+import { setSellStock } from "@/store/modules/order/slice";
 import type { OrderSide, OrderType } from "@/store/modules/order/types";
 import {
   selectStockDetail,
@@ -50,6 +55,9 @@ export default function OrderNormal() {
   const symbols = useAppSelector(selectSymbols);
   const marketStatus = useAppSelector(selectMarketStatus);
   const buyingPower = useAppSelector(selectBuyingPower);
+  const sellStock = useAppSelector(selectSellStock);
+
+  const preStockDetail = usePrevious(stockDetail);
 
   const {
     control,
@@ -105,8 +113,16 @@ export default function OrderNormal() {
     };
   }, [reset]);
 
+  useEffect(() => {
+    if (!sellStock) return;
+
+    setValue("stockCode", sellStock);
+    dispatch(setSellStock(""));
+  }, [sellStock, setValue, dispatch]);
+
   const handleGetBuyingPower = useCallback(
     async (symbol: string, price?: number) => {
+      if (!accountCode) return;
       try {
         const payload = {
           accountNumber: accountCode,
@@ -144,10 +160,10 @@ export default function OrderNormal() {
   }, [stockCode, symbols, marketStatus, dispatch]);
 
   useEffect(() => {
-    if (stockDetail && stockDetail.symbol) {
+    if (stockDetail && preStockDetail?.symbol !== stockDetail?.symbol) {
       handleGetBuyingPower(stockDetail?.symbol, stockDetail?.ceil);
     }
-  }, [handleGetBuyingPower, stockDetail]);
+  }, [handleGetBuyingPower, stockDetail, preStockDetail]);
 
   const handleValidateVolume = (volume: string | number | null) => {
     if (!volume) {
@@ -246,7 +262,7 @@ export default function OrderNormal() {
         otp,
       });
 
-      // setStep(0);
+      setStep(0);
     } catch {
       // lỗi đã được toast trong hook
     }

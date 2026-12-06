@@ -3,6 +3,7 @@ import apiClient from "@/services/api/apiClient";
 import type { IDatasource, IGetRowsParams } from "ag-grid-community";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { formatDate } from "../utils/format";
 
 export function useOrderHistory(filters: {
   userId?: string;
@@ -20,6 +21,7 @@ export function useOrderHistory(filters: {
         const { startRow, endRow } = params;
         const limit = endRow - startRow;
         const page = Math.floor(startRow / limit) + 1;
+        const date = formatDate(new Date());
 
         const isFirstPage = startRow === 0;
         if (isFirstPage) setIsLoading(true);
@@ -29,6 +31,7 @@ export function useOrderHistory(filters: {
             params: {
               userId: filters.userId,
               status: filters.status,
+              fromDate: date,
               page,
               limit,
             },

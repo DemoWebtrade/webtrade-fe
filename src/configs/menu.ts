@@ -108,8 +108,8 @@ export const MENU_STATEMENT = [
     key: "ORDER",
     label: "menu.order-history-statement",
   },
-  {
-    key: "STOCK",
-    label: "menu.stock-history-statement",
-  },
+  // {
+  //   key: "STOCK",
+  //   label: "menu.stock-history-statement",
+  // },
 ];

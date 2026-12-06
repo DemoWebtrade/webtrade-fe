@@ -3,7 +3,7 @@ import InputFieldOtp from "@/components/ui/inputs/InputFieldOtp";
 import { backdropVariants, modalVariants } from "@/configs";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { otpSendMeThunk, otpSendThunk } from "@/store/modules/auth/api";
-import type { OtpPurpose } from "@/store/modules/auth/types";
+import { OTP_PURPOSES, type OtpPurpose } from "@/store/modules/auth/types";
 import { selectProfile } from "@/store/modules/client/selector";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck, X } from "lucide-react";
@@ -57,7 +57,7 @@ function OTPContent({
     try {
       if (purpose === "REGISTER" && email) {
         await dispatch(otpSendThunk({ email, purpose })).unwrap();
-      } else if (purpose === "UPDATE_PROFILE") {
+      } else if (OTP_PURPOSES?.includes(purpose)) {
         await dispatch(otpSendMeThunk({ purpose })).unwrap();
       }
     } catch (error) {

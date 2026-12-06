@@ -11,3 +11,5 @@ export const selectLoadingPlaceOrder = (state: RootState) =>
 export const selectRefreshOrders = (state: RootState) =>
   state.order.refreshOrders;
 export const selectBuyingPower = (state: RootState) => state.order.buyingPower;
+
+export const selectSellStock = (state: RootState) => state.order.sellStock;

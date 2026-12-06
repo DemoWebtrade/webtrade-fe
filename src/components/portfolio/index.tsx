@@ -1,6 +1,7 @@
 import { usePortfolio } from "@/hooks/usePortfolio";
-import { useAppSelector } from "@/store/hook";
+import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectProfile } from "@/store/modules/client/selector";
+import { setSellStock } from "@/store/modules/order/slice";
 import { priceFormatter, volFormatter } from "@/utils";
 import {
   CellStyleModule,
@@ -13,8 +14,9 @@ import {
   type ICellRendererParams,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
 
 ModuleRegistry.registerModules([
   CellStyleModule,
@@ -24,24 +26,45 @@ ModuleRegistry.registerModules([
 ]);
 
 export default function Portfolio() {
+  const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const profile = useAppSelector(selectProfile);
 
   const { datasource, isLoading } = usePortfolio({ userId: profile?.id });
 
-  const ActionComponent = () => {
-    return (
-      <div className="flex flex-row gap-2 items-center justify-center w-full h-full">
-        <button
-          onClick={() => window.alert("clicked")}
-          className="hover:text-red-hover text-red-base underline"
-        >
-          {t("button.sell")}
-        </button>
-      </div>
-    );
-  };
+  const handleSellClick = useCallback(
+    (symbol: string) => {
+      if (location.pathname !== "/order") {
+        navigate("/order");
+      }
+      dispatch(setSellStock(symbol));
+    },
+    [dispatch, location.pathname, navigate],
+  );
+
+  const ActionComponent = useCallback(
+    (params: ICellRendererParams) => {
+      if (!params.data?.symbol) return null;
+
+      const symbol = params.data.symbol;
+      const isSell = params.data.sellableQuantity;
+      if (isSell === 0) return;
+      return (
+        <div className="flex flex-row gap-2 items-center justify-center w-full h-full">
+          <button
+            onClick={() => handleSellClick(symbol)}
+            className="hover:text-red-hover text-red-base underline"
+          >
+            {t("button.sell")}
+          </button>
+        </div>
+      );
+    },
+    [handleSellClick, t],
+  );
 
   const columnDefs = useMemo<(ColDef | ColGroupDef)[]>(
     () => [
@@ -124,6 +147,22 @@ export default function Portfolio() {
               {p.data.unrealizedPnLPercent + "%"}
             </span>
           ) : null,
+      },
+      {
+        headerName: t("KL chờ về"),
+        field: "unsettledQuantity",
+        flex: 0.8,
+        cellClass: "ag-right-aligned-cell",
+        headerClass: "ag-right-aligned-header",
+        minWidth: 70,
+      },
+      {
+        headerName: t("KL có thể bán"),
+        field: "sellableQuantity",
+        flex: 0.8,
+        cellClass: "ag-right-aligned-cell",
+        headerClass: "ag-right-aligned-header",
+        minWidth: 70,
       },
       {
         headerName: t("table.sell"),

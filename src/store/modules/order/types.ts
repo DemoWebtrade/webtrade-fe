@@ -6,6 +6,8 @@ export interface OrderState {
 
   buyingPower: BuyingPowerResponse | null;
 
+  sellStock: string | null;
+
   loading: {
     placeOrder: boolean;
     updateOrder: boolean;
