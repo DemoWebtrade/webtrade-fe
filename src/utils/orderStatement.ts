@@ -66,7 +66,7 @@ const STATUS_LABEL: Record<OrderStatementItem["type"], string> = {
 };
 
 export const hasPositiveQuantity = (i: OrderStatementItem) =>
-  Number(i.sellableQuantity) > 0 || Number(i.unsettledQuantity) > 0;
+  Number(i.quantity) > 0;
 
 export function mapOrderStatementItem(
   i: OrderStatementItem,

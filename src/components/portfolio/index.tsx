@@ -2,7 +2,7 @@ import { usePortfolio } from "@/hooks/usePortfolio";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectProfile } from "@/store/modules/client/selector";
 import { setSellStock } from "@/store/modules/order/slice";
-import { priceFormatter, volFormatter } from "@/utils";
+import { numberFormat, priceFormatter, volFormatter } from "@/utils";
 import {
   CellStyleModule,
   ClientSideRowModelModule,
@@ -50,7 +50,7 @@ export default function Portfolio() {
       if (!params.data?.symbol) return null;
 
       const symbol = params.data.symbol;
-      const isSell = params.data.sellableQuantity;
+      const isSell = params.data.quality;
       if (isSell === 0) return;
       return (
         <div className="flex flex-row gap-2 items-center justify-center w-full h-full">
@@ -126,7 +126,7 @@ export default function Portfolio() {
                 p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
               }
             >
-              {p.data.unrealizedPnL}
+              {numberFormat(p.data.unrealizedPnL)}
             </span>
           ) : null,
       },
@@ -144,25 +144,11 @@ export default function Portfolio() {
                 p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
               }
             >
-              {p.data.unrealizedPnLPercent + "%"}
+              {p.data.unrealizedPnLPercent > 0
+                ? p.data.unrealizedPnLPercent.toFixed(2) + "%"
+                : ""}
             </span>
           ) : null,
-      },
-      {
-        headerName: t("KL chờ về"),
-        field: "unsettledQuantity",
-        flex: 0.8,
-        cellClass: "ag-right-aligned-cell",
-        headerClass: "ag-right-aligned-header",
-        minWidth: 70,
-      },
-      {
-        headerName: t("KL có thể bán"),
-        field: "sellableQuantity",
-        flex: 0.8,
-        cellClass: "ag-right-aligned-cell",
-        headerClass: "ag-right-aligned-header",
-        minWidth: 70,
       },
       {
         headerName: t("table.sell"),
