@@ -2,7 +2,7 @@ import { usePortfolio } from "@/hooks/usePortfolio";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectProfile } from "@/store/modules/client/selector";
 import { setSellStock } from "@/store/modules/order/slice";
-import { numberFormat, priceFormatter, volFormatter } from "@/utils";
+import { priceFormatter, volFormatter } from "@/utils";
 import {
   CellStyleModule,
   ClientSideRowModelModule,
@@ -47,16 +47,14 @@ export default function Portfolio() {
 
   const ActionComponent = useCallback(
     (params: ICellRendererParams) => {
-      if (!params.data?.symbol) return null;
+      const { symbol, sellableQuantity = 0 } = params.data ?? {};
+      if (!symbol || sellableQuantity <= 0) return null;
 
-      const symbol = params.data.symbol;
-      const isSell = params.data.quality;
-      if (isSell === 0) return;
       return (
         <div className="flex flex-row gap-2 items-center justify-center w-full h-full">
           <button
             onClick={() => handleSellClick(symbol)}
-            className="hover:text-red-hover text-red-base underline"
+            className="hover:text-red-hover text-red-base underline cursor-pointer"
           >
             {t("button.sell")}
           </button>
@@ -65,6 +63,15 @@ export default function Portfolio() {
     },
     [handleSellClick, t],
   );
+
+  // daysLeft: 2 = vừa khớp (T0), 1 = sang ngày T1
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pendingByDays = (data: any, daysLeft: number): number =>
+    (data?.pendingLots ?? [])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((lot: any) => lot.daysLeft === daysLeft)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .reduce((sum: number, lot: any) => sum + lot.quantity, 0);
 
   const columnDefs = useMemo<(ColDef | ColGroupDef)[]>(
     () => [
@@ -83,6 +90,35 @@ export default function Portfolio() {
         cellClass: "ag-right-aligned-cell",
         headerClass: "ag-right-aligned-header",
         minWidth: 90,
+        valueFormatter: volFormatter,
+      },
+      {
+        headerName: t("KL được bán"),
+        field: "sellableQuantity",
+        flex: 1,
+        minWidth: 90,
+        cellClass: "ag-right-aligned-cell",
+        headerClass: "ag-right-aligned-header",
+        valueFormatter: volFormatter,
+      },
+      {
+        colId: "pendingT0",
+        headerName: t("Chờ về T0"),
+        flex: 1,
+        minWidth: 80,
+        cellClass: "ag-right-aligned-cell",
+        headerClass: "ag-right-aligned-header",
+        valueGetter: (p) => (p.data ? pendingByDays(p.data, 2) : null),
+        valueFormatter: volFormatter,
+      },
+      {
+        colId: "pendingT1",
+        headerName: t("Chờ về T1"),
+        flex: 1,
+        minWidth: 80,
+        cellClass: "ag-right-aligned-cell",
+        headerClass: "ag-right-aligned-header",
+        valueGetter: (p) => (p.data ? pendingByDays(p.data, 1) : null),
         valueFormatter: volFormatter,
       },
       {
@@ -112,44 +148,44 @@ export default function Portfolio() {
         minWidth: 120,
         valueFormatter: volFormatter,
       },
-      {
-        headerName: t("table.profit-loss"),
-        field: "unrealizedPnL",
-        flex: 1,
-        cellClass: "ag-right-aligned-cell",
-        headerClass: "ag-right-aligned-header",
-        minWidth: 70,
-        cellRenderer: (p: ICellRendererParams) =>
-          p.data ? (
-            <span
-              className={
-                p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
-              }
-            >
-              {numberFormat(p.data.unrealizedPnL)}
-            </span>
-          ) : null,
-      },
-      {
-        headerName: t("table.profit-loss") + " (%)",
-        field: "unrealizedPnLPercent",
-        flex: 0.8,
-        cellClass: "ag-right-aligned-cell",
-        headerClass: "ag-right-aligned-header",
-        minWidth: 70,
-        cellRenderer: (p: ICellRendererParams) =>
-          p.data ? (
-            <span
-              className={
-                p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
-              }
-            >
-              {p.data.unrealizedPnLPercent > 0
-                ? p.data.unrealizedPnLPercent.toFixed(2) + "%"
-                : ""}
-            </span>
-          ) : null,
-      },
+      // {
+      //   headerName: t("table.profit-loss"),
+      //   field: "unrealizedPnL",
+      //   flex: 1,
+      //   cellClass: "ag-right-aligned-cell",
+      //   headerClass: "ag-right-aligned-header",
+      //   minWidth: 70,
+      //   cellRenderer: (p: ICellRendererParams) =>
+      //     p.data ? (
+      //       <span
+      //         className={
+      //           p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
+      //         }
+      //       >
+      //         {numberFormat(p.data.unrealizedPnL)}
+      //       </span>
+      //     ) : null,
+      // },
+      // {
+      //   headerName: t("table.profit-loss") + " (%)",
+      //   field: "unrealizedPnLPercent",
+      //   flex: 0.8,
+      //   cellClass: "ag-right-aligned-cell",
+      //   headerClass: "ag-right-aligned-header",
+      //   minWidth: 70,
+      //   cellRenderer: (p: ICellRendererParams) =>
+      //     p.data ? (
+      //       <span
+      //         className={
+      //           p.data.unrealizedPnL >= 0 ? "text-green-base" : "text-red-base"
+      //         }
+      //       >
+      //         {p.data.unrealizedPnLPercent > 0
+      //           ? p.data.unrealizedPnLPercent.toFixed(2) + "%"
+      //           : ""}
+      //       </span>
+      //     ) : null,
+      // },
       {
         headerName: t("table.sell"),
         field: "action",
@@ -160,7 +196,7 @@ export default function Portfolio() {
         minWidth: 70,
       },
     ],
-    [t],
+    [t, ActionComponent],
   );
 
   return (

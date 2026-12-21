@@ -263,6 +263,7 @@ export default function OrderNormal() {
       });
 
       setStep(0);
+      handleGetBuyingPower(stockDetail?.symbol + "", stockDetail?.ceil);
     } catch {
       // lỗi đã được toast trong hook
     }
@@ -291,6 +292,8 @@ export default function OrderNormal() {
     setStep(1);
     setValue("side", "sell");
   });
+
+  console.log("accountCode", accountCode);
 
   return (
     <>
