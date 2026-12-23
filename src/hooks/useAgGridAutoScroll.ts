@@ -1,125 +1,89 @@
 import { AgGridReact } from "ag-grid-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 
 interface UseAgGridAutoScrollProps {
-  durationPerCycle?: number;
-  pauseBetweenCycles?: number;
-  enabled?: boolean;
+  containerRef: RefObject<HTMLElement | null>;
+  speed?: number; // px/giây
+  pauseBetweenCycles?: number; // ms
 }
 
 export const useAgGridAutoScroll = ({
-  durationPerCycle = 12000,
+  containerRef,
+  speed = 60,
   pauseBetweenCycles = 1000,
-  enabled = true,
-}: UseAgGridAutoScrollProps = {}) => {
+}: UseAgGridAutoScrollProps) => {
   const gridRef = useRef<AgGridReact>(null);
-
-  const isAnimatingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
-  const loopEnabledRef = useRef(enabled);
+  const optionsRef = useRef({ speed, pauseBetweenCycles });
 
-  // Cập nhật enabled khi prop thay đổi
   useEffect(() => {
-    loopEnabledRef.current = enabled;
-  }, [enabled]);
-
-  const performScrollCycle = useCallback(() => {
-    if (isAnimatingRef.current || !loopEnabledRef.current) return;
-
-    isAnimatingRef.current = true;
-
-    const api = gridRef.current?.api;
-    if (!api) {
-      isAnimatingRef.current = false;
-      return;
-    }
-
-    const gridBody = document.querySelector(
-      ".ag-body-viewport",
-    ) as HTMLElement | null;
-    if (!gridBody) {
-      isAnimatingRef.current = false;
-      return;
-    }
-
-    const rowCount = api.getDisplayedRowCount();
-    if (rowCount < 2) {
-      isAnimatingRef.current = false;
-      return;
-    }
-
-    const maxScroll = gridBody.scrollHeight - gridBody.clientHeight;
-    if (maxScroll <= 50) {
-      isAnimatingRef.current = false;
-      return;
-    }
-
-    const startScrollTop = gridBody.scrollTop;
-    const targetScrollTop = Math.max(0, maxScroll);
-    const startTime = performance.now();
-
-    const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / durationPerCycle, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-
-      gridBody.scrollTop =
-        startScrollTop + (targetScrollTop - startScrollTop) * ease;
-
-      if (0 < progress && progress < 1) {
-        rafRef.current = requestAnimationFrame(animate);
-      } else {
-        // === Kết thúc cycle ===
-        gridBody.scrollTop = 0;
-
-        isAnimatingRef.current = false;
-
-        if (loopEnabledRef.current) {
-          setTimeout(() => {
-            performScrollCycle();
-          }, pauseBetweenCycles);
-        }
-      }
-    };
-
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(animate);
-  }, [durationPerCycle, pauseBetweenCycles]);
-
-  const startAutoScroll = useCallback(() => {
-    setTimeout(() => {
-      performScrollCycle();
-    }, 150);
-  }, [performScrollCycle]);
+    optionsRef.current = { speed, pauseBetweenCycles };
+  }, [speed, pauseBetweenCycles]);
 
   const stopAutoScroll = useCallback(() => {
-    loopEnabledRef.current = false;
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    isAnimatingRef.current = false;
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
   }, []);
 
   const resumeAutoScroll = useCallback(() => {
-    loopEnabledRef.current = true;
-    performScrollCycle();
-  }, [performScrollCycle]);
+    if (rafRef.current !== null) return; // đang chạy rồi
 
-  // Cleanup khi unmount
-  useEffect(() => {
-    return () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
+    let viewport: HTMLElement | null = null;
+    let position = 0; // giữ số lẻ, không phụ thuộc scrollTop bị làm tròn
+    let lastTime = performance.now();
+    let waitUntil = 0;
+    let atBottom = false;
+
+    const frame = (now: number) => {
+      rafRef.current = requestAnimationFrame(frame);
+
+      // chặn bước nhảy lớn khi quay lại tab
+      const delta = Math.min(Math.max(now - lastTime, 0), 50);
+      lastTime = now;
+      if (now < waitUntil) return;
+
+      if (!viewport?.isConnected) {
+        viewport =
+          containerRef.current?.querySelector<HTMLElement>(
+            ".ag-body-viewport",
+          ) ?? null;
+        if (!viewport) return;
+        position = viewport.scrollTop;
+      }
+
+      // tính lại mỗi frame vì số dòng có thể đổi (ghim, đổi sàn)
+      const maxScroll = viewport.scrollHeight - viewport.clientHeight;
+      if (maxScroll <= 50) return; // chưa đủ dòng thì chờ
+
+      if (atBottom) {
+        atBottom = false;
+        position = 0;
+        viewport.scrollTop = 0;
+        waitUntil = now + optionsRef.current.pauseBetweenCycles;
+        return;
+      }
+
+      // người dùng tự cuộn thì đi tiếp từ vị trí mới
+      if (Math.abs(viewport.scrollTop - position) > 2) {
+        position = viewport.scrollTop;
+      }
+
+      position = Math.min(
+        position + (optionsRef.current.speed * delta) / 1000,
+        maxScroll,
+      );
+      viewport.scrollTop = position;
+
+      if (position >= maxScroll) {
+        atBottom = true;
+        waitUntil = now + optionsRef.current.pauseBetweenCycles; // dừng ở đáy
       }
     };
-  }, []);
 
-  return {
-    gridRef,
-    startAutoScroll,
-    stopAutoScroll,
-    resumeAutoScroll,
-    performScrollCycle,
-  };
+    rafRef.current = requestAnimationFrame(frame);
+  }, [containerRef]);
+
+  useEffect(() => stopAutoScroll, [stopAutoScroll]);
+
+  return { gridRef, resumeAutoScroll, stopAutoScroll };
 };

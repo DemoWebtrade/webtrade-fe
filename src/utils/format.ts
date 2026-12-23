@@ -106,7 +106,7 @@ export const changePctFormatter = (
   params: Params & { value: string | number },
 ): string => {
   if (!params.value) return "";
-  return params.value + "%";
+  return numberFormat(params.value, 2) + "%";
 };
 
 export function StringToInt(pString: string | number): number {

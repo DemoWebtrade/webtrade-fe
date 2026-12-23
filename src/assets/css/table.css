@@ -182,3 +182,19 @@
   justify-content: center !important;
   padding: 0 !important;
 }
+
+.table-price .bg-odd-col {
+  background-color: #1f2430;
+}
+
+.table-price .ag-row-hover {
+  background-color: #374151 !important;
+}
+
+.ag-dnd-ghost {
+  display: none !important;
+}
+
+.table-price .ag-header-cell-moving {
+  background-color: #0f1115 !important;
+}

@@ -7,67 +7,21 @@ interface RowData {
   floor: number;
   [key: string]: number;
 }
-export const coloredCellStyle = (
-  params: CellClassParams<RowData, number>,
-): CellStyle => {
-  if (params.value == null || params.data == null) return {};
 
-  let comparePrice: number | undefined;
-
-  const NO_COLOR_COLS = ["totalVolume", "nnBuy", "nnSell", "nnRoom"];
-  if (params.colDef?.field && NO_COLOR_COLS.includes(params.colDef.field)) {
-    return {};
-  }
-
-  switch (params.colDef?.field) {
-    case "buyVol3":
-    case "buyPrice3":
-      comparePrice = params.data.buyPrice3;
-      break;
-    case "buyVol2":
-    case "buyPrice2":
-      comparePrice = params.data.buyPrice2;
-      break;
-    case "buyVol1":
-    case "buyPrice1":
-      comparePrice = params.data.buyPrice1;
-      break;
-    case "sellVol1":
-    case "sellPrice1":
-      comparePrice = params.data.sellPrice1;
-      break;
-    case "sellVol2":
-    case "sellPrice2":
-      comparePrice = params.data.sellPrice2;
-      break;
-    case "sellVol3":
-    case "sellPrice3":
-      comparePrice = params.data.sellPrice3;
-      break;
-    case "matchVol":
-    case "matchPrice":
-    case "changePct":
-    case "change":
-    case "symbol":
-      comparePrice = params.data.matchPrice;
-      break;
-    default:
-      comparePrice = params.value;
-      break;
-  }
-
-  if (comparePrice == null) return {};
-
-  const { ref, ceil, floor } = params.data;
-
-  if (comparePrice === ceil) return { color: "var(--purple-base)" };
-  if (comparePrice === floor) return { color: "var(--blue-base)" };
-  if (comparePrice > ref) return { color: "var(--green-base)" };
-  if (comparePrice < ref) return { color: "var(--red-base)" };
-  if (comparePrice === ref) return { color: "var(--yellow-base)" };
-
-  return {};
+/** Cột khối lượng đi kèm cột giá */
+export const VOL_TO_PRICE: Record<string, string> = {
+  buyVol3: "buyPrice3",
+  buyVol2: "buyPrice2",
+  buyVol1: "buyPrice1",
+  sellVol1: "sellPrice1",
+  sellVol2: "sellPrice2",
+  sellVol3: "sellPrice3",
+  matchVol: "matchPrice",
 };
+
+export const VOL_PRICE_COLS = Object.keys(VOL_TO_PRICE);
+
+export const VOL_COLS = ["totalVolume", "nnBuy", "nnSell", "nnRoom"];
 
 export const PRICE_COLS = [
   "buyPrice3",
@@ -84,70 +38,97 @@ export const PRICE_COLS = [
   "low",
 ];
 
-export const VOL_PRICE_COLS = [
-  "buyVol3",
-  "buyVol2",
-  "buyVol1",
-  "sellVol1",
-  "sellVol2",
-  "sellVol3",
-  "matchVol",
-];
-
-export const VOL_COLS = ["totalVolume", "nnBuy", "nnSell", "nnRoom"];
-
-export const VOL_TO_PRICE: Record<string, string> = {
-  buyVol3: "buyPrice3",
-  buyVol2: "buyPrice2",
-  buyVol1: "buyPrice1",
-  sellVol1: "sellPrice1",
-  sellVol2: "sellPrice2",
-  sellVol3: "sellPrice3",
-  matchVol: "matchPrice",
+// cột lấy màu theo giá của cột khác; không khai báo thì theo chính nó
+const COLOR_SOURCE: Record<string, string> = {
+  ...VOL_TO_PRICE,
+  change: "matchPrice",
+  changePct: "matchPrice",
+  symbol: "matchPrice",
 };
 
+const NO_COLOR_COLS = new Set(VOL_COLS);
+
+const TONES = {
+  up: "green",
+  down: "red",
+  ceil: "purple",
+  floor: "blue",
+  ref: "yellow",
+} as const;
+
+const toColorMap = (variant: "active" | "base"): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(TONES).map(([tone, color]) => [
+      `cell-flash-${tone}`,
+      `var(--${color}-${variant})`,
+    ]),
+  );
+
+export const TEXT_COLORS = toColorMap("base");
+
 export const FLASH_COLORS: Record<string, string> = {
-  "cell-flash-up": "var(--green-active)",
-  "cell-flash-down": "var(--red-active)",
-  "cell-flash-ceil": "var(--purple-active)",
-  "cell-flash-floor": "var(--blue-active)",
-  "cell-flash-ref": "var(--yellow-active)",
+  ...toColorMap("active"),
   "cell-flash-volume": "var(--border-secondary)",
 };
 
-export const TEXT_COLORS: Record<string, string> = {
-  "cell-flash-up": "var(--green-base)",
-  "cell-flash-down": "var(--red-base)",
-  "cell-flash-ceil": "var(--purple-base)",
-  "cell-flash-floor": "var(--blue-base)",
-  "cell-flash-ref": "var(--yellow-base)",
+const getPriceTone = (price: number, { ref, ceil, floor }: RowData) => {
+  if (price === ceil) return "ceil";
+  if (price === floor) return "floor";
+  if (price > ref) return "up";
+  if (price < ref) return "down";
+  if (price === ref) return "ref";
+  return undefined;
 };
 
-export const HEADER_TABLE_BASE_CONFIG: HeaderTableBaseConfig[] = [
-  { index: 1, label: "symbol", field: "symbol", hide: false },
-  { index: 2, label: "ceil", field: "ceil", hide: false },
-  { index: 3, label: "ref", field: "ref", hide: false },
-  { index: 4, label: "floor", field: "floor", hide: false },
-  { index: 5, label: "p3", field: "buyPrice3", hide: false },
-  { index: 6, label: "vol3", field: "buyVol3", hide: false },
-  { index: 7, label: "p2", field: "buyPrice2", hide: false },
-  { index: 8, label: "vol2", field: "buyVol2", hide: false },
-  { index: 9, label: "p1", field: "buyPrice1", hide: false },
-  { index: 10, label: "vol1", field: "buyVol1", hide: false },
-  { index: 11, label: "price", field: "matchPrice", hide: false },
-  { index: 12, label: "vol", field: "matchVol", hide: false },
-  { index: 13, label: "+/-", field: "change", hide: false },
-  { index: 14, label: "%", field: "changePct", hide: false },
-  { index: 15, label: "p1", field: "sellPrice1", hide: false },
-  { index: 16, label: "vol1", field: "sellVol1", hide: false },
-  { index: 17, label: "p2", field: "sellPrice2", hide: false },
-  { index: 18, label: "vol2", field: "sellVol2", hide: false },
-  { index: 19, label: "p3", field: "sellPrice3", hide: false },
-  { index: 20, label: "vol3", field: "sellVol3", hide: false },
-  { index: 21, label: "high", field: "high", hide: false },
-  { index: 22, label: "low", field: "low", hide: false },
-  { index: 23, label: "total-vol", field: "totalVolume", hide: false },
-  { index: 24, label: "fbuy", field: "nnBuy", hide: false },
-  { index: 25, label: "fsell", field: "nnSell", hide: false },
-  { index: 26, label: "room", field: "nnRoom", hide: false },
-];
+export const coloredCellStyle = ({
+  value,
+  data,
+  colDef,
+}: CellClassParams<RowData, number>): CellStyle => {
+  const field = colDef.field;
+  if (value == null || !data || !field || NO_COLOR_COLS.has(field)) return {};
+
+  const price = data[COLOR_SOURCE[field] ?? field];
+  if (price == null) return {};
+
+  const tone = getPriceTone(price, data);
+  return tone ? { color: `var(--${TONES[tone]}-base)` } : {};
+};
+
+// [field, label], thứ tự trong mảng là thứ tự cột
+const HEADER_COLUMNS = [
+  ["symbol", "symbol"],
+  ["ceil", "ceil"],
+  ["ref", "ref"],
+  ["floor", "floor"],
+  ["buyPrice3", "p3"],
+  ["buyVol3", "vol3"],
+  ["buyPrice2", "p2"],
+  ["buyVol2", "vol2"],
+  ["buyPrice1", "p1"],
+  ["buyVol1", "vol1"],
+  ["matchPrice", "price"],
+  ["matchVol", "vol"],
+  ["change", "+/-"],
+  ["changePct", "%"],
+  ["sellPrice1", "p1"],
+  ["sellVol1", "vol1"],
+  ["sellPrice2", "p2"],
+  ["sellVol2", "vol2"],
+  ["sellPrice3", "p3"],
+  ["sellVol3", "vol3"],
+  ["high", "high"],
+  ["low", "low"],
+  ["totalVolume", "total-vol"],
+  ["nnBuy", "fbuy"],
+  ["nnSell", "fsell"],
+  ["nnRoom", "room"],
+] as const;
+
+export const HEADER_TABLE_BASE_CONFIG: HeaderTableBaseConfig[] =
+  HEADER_COLUMNS.map(([field, label], i) => ({
+    index: i + 1,
+    label,
+    field,
+    hide: false,
+  }));

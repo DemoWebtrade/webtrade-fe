@@ -28,7 +28,7 @@
     "echarts-for-react": "^3.0.6",
     "firebase": "^12.12.1",
     "framer-motion": "^12.29.2",
-    "i18next": "^25.8.0",
+    "i18next": "^26.7.2",
     "lightweight-charts": "^5.1.0",
     "lucide-react": "^0.563.0",
     "react": "^19.2.0",
@@ -78,8 +78,15 @@
     "vite-tsconfig-paths": "^6.0.5"
   },
   "overrides": {
-    "minimatch": "^10.2.1",
-    "esbuild": "^0.28.1",
-    "@grpc/grpc-js": "1.14.5"
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.5"
+    },
+    "@eslint/config-array": {
+      "minimatch": "^11.0.5"
+    },
+    "eslint": {
+      "minimatch": "^11.0.5"
+    },
+    "@grpc/grpc-js": "^1.14.5"
   }
 }

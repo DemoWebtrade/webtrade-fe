@@ -1,82 +1,61 @@
 import type { IRowNode } from "ag-grid-community";
 
-const cellCache = new Map<string, WeakRef<HTMLElement>>();
-const timeoutMap = new Map<string, ReturnType<typeof setTimeout>>();
+const FLASH_DURATION = 300;
+
+const cellCache = new WeakMap<IRowNode, Map<string, HTMLElement>>();
+const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+function getCell(rowNode: IRowNode, colId: string, root: ParentNode) {
+  let cells = cellCache.get(rowNode);
+  if (!cells) cellCache.set(rowNode, (cells = new Map()));
+
+  const cached = cells.get(colId);
+  if (cached?.isConnected) return cached;
+
+  const container = rowNode.rowPinned ? ".ag-floating-top" : ".ag-body";
+  const cell = root.querySelector<HTMLElement>(
+    `${container} [row-id="${rowNode.id}"] [col-id="${colId}"]`,
+  );
+  if (cell) cells.set(colId, cell);
+  return cell;
+}
 
 export function flashCellWithColor(
   rowNode: IRowNode,
   colId: string,
   flash: string,
   color: string,
+  root: ParentNode = document,
 ) {
-  const cacheKey = `${rowNode.id}__${colId}`;
+  const cell = getCell(rowNode, colId, root);
+  if (!cell) return; // ô đang ngoài vùng hiển thị
 
-  let cellEl = cellCache.get(cacheKey)?.deref();
+  clearTimeout(timers.get(cell));
 
-  if (!cellEl || !document.contains(cellEl)) {
-    const containerSelector = rowNode.rowPinned
-      ? ".ag-floating-top"
-      : ".ag-body";
-    cellEl = document.querySelector(
-      `${containerSelector} [row-id="${rowNode.id}"] [col-id="${colId}"]`,
-    ) as HTMLElement;
+  cell.style.backgroundColor = flash;
+  cell.style.color = colId === "symbol" ? color : "#fffff8";
 
-    if (!cellEl) return;
-    cellCache.set(cacheKey, new WeakRef(cellEl));
-  }
-
-  // Clear timeout cũ nếu flash chưa kết thúc
-  const existingTimeout = timeoutMap.get(cacheKey);
-  if (existingTimeout) {
-    clearTimeout(existingTimeout);
-  }
-
-  cellEl.style.backgroundColor = flash;
-  cellEl.style.color = colId === "symbol" ? color : "#fffff8";
-
-  const timeout = setTimeout(() => {
-    if (!cellEl) return;
-    cellEl.style.backgroundColor = "transparent";
-    cellEl.style.color = color;
-    timeoutMap.delete(cacheKey);
-  }, 300);
-
-  timeoutMap.set(cacheKey, timeout);
-}
-
-// Gọi khi grid destroy hoặc row bị remove khỏi DOM
-export function clearFlashCache(rowId?: string) {
-  if (rowId) {
-    for (const key of cellCache.keys()) {
-      if (key.startsWith(`${rowId}__`)) {
-        cellCache.delete(key);
-        const t = timeoutMap.get(key);
-        if (t) {
-          clearTimeout(t);
-          timeoutMap.delete(key);
-        }
-      }
-    }
-  } else {
-    cellCache.clear();
-    timeoutMap.forEach(clearTimeout);
-    timeoutMap.clear();
-  }
+  timers.set(
+    cell,
+    setTimeout(() => {
+      cell.style.backgroundColor = "transparent";
+      cell.style.color = color;
+    }, FLASH_DURATION),
+  );
 }
 
 export function getFlashClass(
-  comparePrice: number | undefined,
+  price: number | undefined,
   ref: number,
   ceil: number,
   floor: number,
 ): string {
-  if (comparePrice == null) return "";
-  if (comparePrice === ceil) return "cell-flash-ceil";
-  if (comparePrice === floor) return "cell-flash-floor";
-  if (comparePrice > ref) return "cell-flash-up";
-  if (comparePrice < ref) return "cell-flash-down";
-  if (comparePrice === ref) return "cell-flash-ref";
-  return "";
+  if (price == null) return "";
+  if (price === ceil) return "cell-flash-ceil";
+  if (price === floor) return "cell-flash-floor";
+  if (price > ref) return "cell-flash-up";
+  if (price < ref) return "cell-flash-down";
+  return price === ref ? "cell-flash-ref" : "";
 }
 
 export function getFlashVolumePriceClass(val: number, preVal: number): string {
