@@ -1,33 +1,30 @@
 import type { StockData } from "@/types";
 
-let buffer = new Map<string, Partial<StockData>>();
+const FLUSH_MS = 50;
+const buffer = new Map<string, Partial<StockData>>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
 const flush = () => {
-  if (buffer.size === 0) return;
-
-  self.postMessage({
-    type: "BATCH_READY",
-    payload: Array.from(buffer.values()),
-  });
-
-  buffer = new Map();
   flushTimer = null;
+  if (!buffer.size) return;
+  self.postMessage({ type: "BATCH_READY", payload: [...buffer.values()] });
+  buffer.clear();
 };
 
 self.onmessage = (
-  e: MessageEvent<{ type: string; payload: Partial<StockData> }>,
+  e: MessageEvent<{ type: string; payload?: Partial<StockData> }>,
 ) => {
-  if (e.data.type !== "TICK_BATCH") return;
+  const { type, payload: tick } = e.data;
 
-  const tick = e.data.payload;
-
-  if (!tick.symbol) return;
-
-  const existing = buffer.get(tick.symbol);
-  buffer.set(tick.symbol, existing ? { ...existing, ...tick } : tick);
-
-  if (!flushTimer) {
-    flushTimer = setTimeout(flush, 100);
+  if (type === "RESET") {
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    buffer.clear();
+    return;
   }
+
+  if (type !== "TICK_BATCH" || !tick?.symbol) return;
+
+  buffer.set(tick.symbol, { ...buffer.get(tick.symbol), ...tick });
+  flushTimer ??= setTimeout(flush, FLUSH_MS);
 };

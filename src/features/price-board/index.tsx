@@ -1,5 +1,6 @@
 import OrderSmart from "@/components/order-smart";
 import { Button } from "@/components/ui/Button";
+import { useRefetchOnVisible } from "@/hooks/useRefetchOnVisible";
 import { MarketSocket } from "@/services/socket/market";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectToken } from "@/store/modules/auth/selector";
@@ -26,14 +27,11 @@ export default function PriceBoard() {
   const [id, setId] = useState<string>("VN30");
 
   useEffect(() => {
-    if (marketStatus === "connected" && id) {
-      MarketSocket.subscribe(id);
-    }
+    MarketSocket.subscribe(id);
+    return () => MarketSocket.unsubscribe(id);
+  }, [id]);
 
-    return () => {
-      if (id) MarketSocket.unsubscribe(id);
-    };
-  }, [marketStatus, id]);
+  useRefetchOnVisible(MarketSocket.refresh);
 
   const handleOpenOrder = () => {
     if (token) {

@@ -16,6 +16,10 @@ const MARKET_SOCKET_URL =
     ? import.meta.env.VITE_MARKET_SOCKET_URL
     : "http://localhost:5001/market";
 
+const PING_INTERVAL = 5000;
+const PING_TIMEOUT = 3000;
+const MAX_PING_FAIL = 3;
+
 const marketWorker = new Worker(new URL("./market.woker.ts", import.meta.url), {
   type: "module",
 });
@@ -27,135 +31,50 @@ marketWorker.onmessage = (e: MessageEvent) => {
 };
 
 let socket: Socket | null = null;
-let latencyInterval: ReturnType<typeof setInterval> | null = null;
-
-const pendingSubscriptions: string[] = [];
-const pendingSymbolSubscriptions: string[] = [];
-
-const pendingListeners = new Map<string, (data: unknown) => void>();
-
+let pingTimer: ReturnType<typeof setInterval> | null = null;
 let pingFailCount = 0;
+let lastTopic: string | null = null;
 
-const MAX_PING_FAIL = 3; // 3 lần ping liên tiếp thất bại -> reconnect
-const PING_INTERVAL = 5000; // đo mỗi 5s
-const PING_TIMEOUT = 3000; // chờ tối đa 3s mỗi lần ping
+// những gì UI đang muốn nhận: tự đăng ký lại mỗi lần kết nối
+const topics = new Set<string>();
+const symbolSet = new Set<string>();
+const listeners = new Map<string, Set<(data: unknown) => void>>();
 
-// ── Latency ───────────────────────────────────────────────────────────────────
-
-let reconnectAttempt = 0;
-const MAX_RECONNECT = 5;
-const JITTER_MAX = 300; // random thêm tối đa 300ms
-
-const tryReconnect = () => {
-  if (reconnectAttempt >= MAX_RECONNECT) {
-    console.error("[Socket] Đã thử đủ lần, dừng kết nối lại");
-    store.dispatch(setMarketStatus("failed"));
-    store.dispatch(setLatency(null));
-    reconnectAttempt = 0;
-    return;
-  }
-
-  reconnectAttempt++;
-
-  const delay =
-    Math.min(1000 * reconnectAttempt, 5000) + Math.random() * JITTER_MAX;
-
-  console.log(
-    `[Socket] Reconnect lần ${reconnectAttempt}/${MAX_RECONNECT} sau ${delay}ms`,
-  );
-  store.dispatch(setMarketStatus("reconnecting"));
-
-  setTimeout(() => {
-    if (socket?.connected) {
-      reconnectAttempt = 0;
-      startLatencyMeasure();
-      return;
-    }
-
-    socket?.connect();
-
-    const checkConnected = setTimeout(() => {
-      if (!socket?.connected) {
-        tryReconnect(); // thử lại
-      }
-    }, 3000);
-
-    socket?.once("connect", () => {
-      clearTimeout(checkConnected);
-      reconnectAttempt = 0;
-    });
-  }, delay);
-};
-
-const startLatencyMeasure = () => {
-  stopLatencyMeasure();
-  pingFailCount = 0;
-
-  const measure = () => {
-    if (!socket?.connected) return;
-
-    const start = performance.now();
-
-    socket.timeout(PING_TIMEOUT).emit("latency_ping", (err: Error | null) => {
-      const ms = Math.round(performance.now() - start);
-
-      if (err) {
-        pingFailCount++;
-        console.warn(
-          `[Latency] Ping thất bại (${pingFailCount}/${MAX_PING_FAIL})`,
-        );
-
-        if (pingFailCount >= MAX_PING_FAIL) {
-          console.warn("[Latency] Quá nhiều lần thất bại → thử reconnect");
-          stopLatencyMeasure();
-          tryReconnect();
-        }
-        return;
-      }
-
-      pingFailCount = 0;
-      store.dispatch(setLatency(ms));
-    });
-  };
-
-  measure();
-  latencyInterval = setInterval(measure, PING_INTERVAL);
-};
-
-const stopLatencyMeasure = () => {
-  if (latencyInterval) {
-    clearInterval(latencyInterval);
-    latencyInterval = null;
-  }
+const stopPing = () => {
+  if (pingTimer) clearInterval(pingTimer);
+  pingTimer = null;
   store.dispatch(setLatency(null));
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+const ping = () => {
+  if (!socket?.connected) return;
+  const start = performance.now();
 
-const flushPending = () => {
-  while (pendingSubscriptions.length > 0) {
-    socket!.emit("subscribe", pendingSubscriptions.shift()!);
-  }
-  while (pendingSymbolSubscriptions.length > 0) {
-    socket!.emit("subscribe", pendingSubscriptions);
-  }
-  pendingListeners.forEach((cb, event) => socket!.on(event, cb));
+  socket.timeout(PING_TIMEOUT).emit("latency_ping", (err: Error | null) => {
+    if (!err) {
+      pingFailCount = 0;
+      store.dispatch(setLatency(Math.round(performance.now() - start)));
+    } else if (++pingFailCount >= MAX_PING_FAIL) {
+      refresh(); // socket "connected" nhưng thực tế đã chết
+    }
+  });
 };
 
-// ── Core ──────────────────────────────────────────────────────────────────────
+const startPing = () => {
+  stopPing();
+  pingFailCount = 0;
+  ping();
+  pingTimer = setInterval(ping, PING_INTERVAL);
+};
 
 const connect = () => {
-  if (socket?.connected) return socket;
-
   if (socket) {
-    socket.removeAllListeners();
-    socket.disconnect();
-    socket = null;
+    if (!socket.connected) socket.connect();
+    return socket;
   }
 
   socket = io(MARKET_SOCKET_URL, {
     autoConnect: false,
-    reconnection: true,
     reconnectionAttempts: 5,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 5000,
@@ -163,47 +82,75 @@ const connect = () => {
 
   socket.on("connect", () => {
     store.dispatch(setMarketStatus("connected"));
-    flushPending();
-    startLatencyMeasure();
+    topics.forEach((topic) => socket?.emit("subscribe", topic));
+    if (symbolSet.size) socket?.emit("subscribeSymbols", [...symbolSet]);
+    startPing();
   });
 
-  socket.on("disconnect", () => {
+  socket.on("disconnect", (reason) => {
     store.dispatch(setMarketStatus("disconnected"));
-    stopLatencyMeasure();
-  });
-
-  socket.io.on("reconnect", () => {
-    store.dispatch(setMarketStatus("reconnect"));
-    flushPending();
-    startLatencyMeasure();
+    stopPing();
+    // server chủ động ngắt thì socket.io không tự nối lại
+    if (reason === "io server disconnect") socket?.connect();
   });
 
   socket.on("connect_error", () => {
     store.dispatch(setMarketStatus("connect_error"));
-    stopLatencyMeasure();
+  });
+
+  socket.io.on("reconnect_attempt", () => {
+    store.dispatch(setMarketStatus("reconnecting"));
+  });
+  socket.io.on("reconnect_failed", () => {
+    store.dispatch(setMarketStatus("failed"));
   });
 
   socket.on("marketUpdate", (data: Partial<StockData>) => {
     marketWorker.postMessage({ type: "TICK_BATCH", payload: data });
   });
-
   socket.on("marketSnapshot", (data: StockData[]) => {
     store.dispatch(snapshotStocks(data));
   });
-
   socket.on("marketSnapshot_symbol", (data: StockData[]) => {
     store.dispatch(snapshotStockDetail(data));
   });
+
+  listeners.forEach((callbacks, event) =>
+    callbacks.forEach((cb) => socket?.on(event, cb)),
+  );
 
   socket.connect();
   return socket;
 };
 
+const resubscribe = () => {
+  topics.forEach((topic) => socket?.emit("subscribe", topic));
+  if (symbolSet.size) socket?.emit("subscribeSymbols", [...symbolSet]);
+};
+
+const refresh = () => {
+  if (!socket) return;
+  marketWorker.postMessage({ type: "RESET" });
+
+  // đang mất kết nối: nối lại, handler "connect" sẽ tự subscribe
+  if (!socket.connected) {
+    socket.connect();
+    return;
+  }
+
+  socket.timeout(PING_TIMEOUT).emit("latency_ping", (err: Error | null) => {
+    if (!err) {
+      resubscribe();
+      return;
+    }
+    socket?.disconnect();
+    socket?.connect();
+  });
+};
+
 const send = <T = unknown>(eventName: string, data: T): boolean => {
   if (!socket?.connected) {
-    console.warn(
-      `[Socket] Không thể gửi "${eventName}" vì socket chưa kết nối`,
-    );
+    console.warn(`[Socket] Chưa kết nối, không gửi được "${eventName}"`);
     return false;
   }
 
@@ -219,70 +166,64 @@ const send = <T = unknown>(eventName: string, data: T): boolean => {
 };
 
 const close = () => {
-  stopLatencyMeasure();
-  if (socket) {
-    socket.removeAllListeners();
-    socket.disconnect();
-    socket = null;
-  }
-  pendingListeners.clear();
-  pendingSubscriptions.length = 0;
-  pendingSymbolSubscriptions.length = 0;
+  stopPing();
+  socket?.removeAllListeners();
+  socket?.io.removeAllListeners();
+  socket?.disconnect();
+  socket = null;
+  lastTopic = null;
+  topics.clear();
+  symbolSet.clear();
+  listeners.clear();
 };
 
 const subscribe = (topic: string) => {
-  if (socket?.connected) {
-    socket.emit("subscribe", topic);
-    store.dispatch(clearStocks());
-    return;
-  }
-  pendingSubscriptions.push(topic);
+  // chỉ xóa bảng khi đổi sang nhóm khác
+  if (topic !== lastTopic) store.dispatch(clearStocks());
+  lastTopic = topic;
+  topics.add(topic);
+  if (socket?.connected) socket.emit("subscribe", topic);
 };
 
 const unsubscribe = (topic: string) => {
-  socket?.emit("unsubscribe", topic);
-  pendingSubscriptions?.filter((s) => s !== topic);
+  topics.delete(topic);
+  if (socket?.connected) socket.emit("unsubscribe", topic);
 };
 
 const subscribeSymbols = (symbols: string[]) => {
-  if (socket?.connected) {
-    socket.emit("subscribeSymbols", symbols);
-    store.dispatch(clearStockDetail());
-    return;
-  }
-
-  pendingSymbolSubscriptions.push(...symbols);
+  symbols.forEach((s) => symbolSet.add(s));
+  store.dispatch(clearStockDetail());
+  if (socket?.connected) socket.emit("subscribeSymbols", symbols);
 };
 
 const unsubscribeSymbols = (symbols: string[]) => {
-  socket?.emit("unsubscribeSymbols", symbols);
-  pendingSymbolSubscriptions?.filter((s) => !symbols.includes(s));
+  symbols.forEach((s) => symbolSet.delete(s));
+  if (socket?.connected) socket.emit("unsubscribeSymbols", symbols);
 };
 
 const on = <T>(event: string, callback: (data: T) => void) => {
-  if (socket?.connected) {
-    socket.on(event, callback);
-    return;
-  }
-  pendingListeners.set(event, callback as (data: unknown) => void);
+  const cb = callback as (data: unknown) => void;
+  const callbacks = listeners.get(event) ?? new Set();
+  if (callbacks.has(cb)) return;
+  listeners.set(event, callbacks.add(cb));
+  socket?.on(event, cb);
 };
 
 const off = (event: string) => {
-  pendingListeners.delete(event);
+  listeners.delete(event);
   socket?.off(event);
 };
-
-const getMarketSocket = () => socket;
 
 export const MarketSocket = {
   connect,
   close,
+  refresh,
   subscribe,
   unsubscribe,
   subscribeSymbols,
   unsubscribeSymbols,
   on,
   off,
-  getMarketSocket,
+  getMarketSocket: () => socket,
   send,
 };
