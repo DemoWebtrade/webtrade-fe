@@ -1,4 +1,5 @@
 import { usePortfolio } from "@/hooks/usePortfolio";
+import { useSocketEvent, useSocketReconnect } from "@/hooks/useSocketEvent";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectProfile } from "@/store/modules/client/selector";
 import { setSellStock } from "@/store/modules/order/slice";
@@ -11,10 +12,11 @@ import {
   ValidationModule,
   type ColDef,
   type ColGroupDef,
+  type GridApi,
   type ICellRendererParams,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -34,6 +36,15 @@ export default function Portfolio() {
   const profile = useAppSelector(selectProfile);
 
   const { datasource, isLoading } = usePortfolio({ userId: profile?.id });
+
+  const gridApiRef = useRef<GridApi | null>(null);
+
+  const reloadPortfolio = useCallback(() => {
+    gridApiRef.current?.refreshInfiniteCache();
+  }, []);
+
+  useSocketEvent("assetChanged", reloadPortfolio, { debounceMs: 300 });
+  useSocketReconnect(reloadPortfolio);
 
   const handleSellClick = useCallback(
     (symbol: string) => {
@@ -204,6 +215,9 @@ export default function Portfolio() {
       <AgGridReact
         rowModelType="infinite"
         datasource={datasource}
+        onGridReady={(e) => {
+          gridApiRef.current = e.api;
+        }}
         cacheBlockSize={10}
         maxBlocksInCache={10}
         columnDefs={columnDefs}

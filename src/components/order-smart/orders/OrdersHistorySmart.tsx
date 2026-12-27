@@ -1,5 +1,6 @@
 import { useOrderHistory } from "@/hooks/useOrderHistory";
 import { useOrderTableActions } from "@/hooks/useOrderTableActions";
+import { useSocketEvent, useSocketReconnect } from "@/hooks/useSocketEvent";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectProfile } from "@/store/modules/client/selector";
 import {
@@ -28,7 +29,7 @@ import {
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { Pencil, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmCancelOrderModal from "./ConfirmCancelOrderModal";
 import EditOrderModal from "./EditOrderModal";
@@ -161,6 +162,22 @@ export default function OrdersHistorySmart() {
       dispatch(consumeRefreshOrders());
     }
   }, [refreshOrders, dispatch]);
+
+  const reloadOrders = useCallback(() => {
+    gridApiRef.current?.refreshInfiniteCache();
+  }, []);
+
+  useSocketEvent(
+    "orderUpdate",
+    (d) => {
+      console.log("[orders] got orderUpdate", d);
+      reloadOrders();
+    },
+    { debounceMs: 300 },
+  );
+
+  useSocketEvent("sessionChanged", reloadOrders);
+  useSocketReconnect(reloadOrders);
 
   const handleConfirmCancel = async (otp: string) => {
     if (!pendingCancel) return;

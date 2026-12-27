@@ -4,6 +4,7 @@ import Menu from "@/components/features/menu";
 import Toaster from "@/components/features/toaster";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { userSocket } from "@/hooks/userSocket";
 import {
   onMessageListener,
   requestPermission,
@@ -70,6 +71,14 @@ export default function MainLayout() {
       navigate("/");
     }
   }, [token, navigate]);
+
+  useEffect(() => {
+    if (!token) return;
+    userSocket.connect();
+    return () => {
+      userSocket.disconnect();
+    };
+  }, [token]);
 
   useClickOutside(refProfile, () => {
     if (!typeUpdateProfile || !isOpenProfile) dispatch(setIsOpenProfile(false));

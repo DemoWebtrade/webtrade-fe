@@ -1,6 +1,7 @@
 import { LIST_STOCKS, MARKET_TYPE, PRICE_TYPE } from "@/configs";
 import { usePlaceOrder } from "@/hooks/usePlaceOrder";
 import { usePrevious } from "@/hooks/usePrevious";
+import { useSocketEvent, useSocketReconnect } from "@/hooks/useSocketEvent";
 import { MarketSocket } from "@/services/socket/market";
 import { useAppDispatch, useAppSelector } from "@/store/hook";
 import { selectListAccount } from "@/store/modules/client/selector";
@@ -165,6 +166,14 @@ export default function OrderNormal() {
     }
   }, [handleGetBuyingPower, stockDetail, preStockDetail]);
 
+  const refreshBuyingPower = useCallback(() => {
+    if (!stockDetail?.symbol) return;
+    handleGetBuyingPower(stockDetail.symbol, stockDetail.ceil);
+  }, [handleGetBuyingPower, stockDetail]);
+
+  useSocketEvent("assetChanged", refreshBuyingPower, { debounceMs: 300 });
+  useSocketReconnect(refreshBuyingPower);
+
   const handleValidateVolume = (volume: string | number | null) => {
     if (!volume) {
       return "validate.volume-required";
@@ -292,8 +301,6 @@ export default function OrderNormal() {
     setStep(1);
     setValue("side", "sell");
   });
-
-  console.log("accountCode", accountCode);
 
   return (
     <>
