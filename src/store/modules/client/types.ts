@@ -9,6 +9,8 @@ export type ClientState = {
 
   isOpenProfile: boolean;
 
+  unreadCount: number;
+
   loading: {
     profile: boolean;
     updateProfile: boolean;

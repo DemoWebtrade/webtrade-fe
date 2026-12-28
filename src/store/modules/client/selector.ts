@@ -27,3 +27,5 @@ export const selectLoadingAddAccountBen = (state: RootState) =>
 
 export const selectIsOpenProfile = (state: RootState) =>
   state.client.isOpenProfile;
+
+export const selectUnreadCount = (state: RootState) => state.client.unreadCount;

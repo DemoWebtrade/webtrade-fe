@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
   createBeneficiariesThunk,
   deleteBeneficiariesThunk,
@@ -19,6 +19,8 @@ const initialState: ClientState = {
   isOpenAddAccountBen: false,
 
   isOpenProfile: false,
+
+  unreadCount: 0,
 
   loading: {
     profile: false,
@@ -53,6 +55,10 @@ const clientSlice = createSlice({
 
     setIsOpenProfile(state, action) {
       state.isOpenProfile = action.payload;
+    },
+
+    setUnreadCount(state, action: PayloadAction<number>) {
+      state.unreadCount = Math.max(0, action.payload);
     },
   },
 
@@ -145,6 +151,7 @@ export const {
   setTypeUpdateProfile,
   setIsOpenAddAccountBen,
   setIsOpenProfile,
+  setUnreadCount,
 } = clientSlice.actions;
 
 export default clientSlice.reducer;
